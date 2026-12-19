@@ -119,7 +119,7 @@ var P_GLOW=prog(
 /* geometry */
 var QUAD=[-1,-1,1,-1,-1,1,1,1];
 var bQuad=buf(QUAD);
-var bWater=buf([-70,150,70,150,-70,-6,70,-6]);
+var bWater=buf([-80,210,80,210,-80,-6,80,-6]);
 
 function mesh(verts,norms){return {p:buf(verts),n:buf(norms),c:verts.length/3};}
 function box(w,h,d,ox,oy,oz){var x=w/2,y=h/2,z=d/2,o=ox||0,p=oy||0,q=oz||0;
@@ -261,7 +261,7 @@ function update(dt){
 
  /* recycle far scenery */
  for(var i=0;i<far.length;i++){var f=far[i];
-  if(f.z<pl.dist-14){f.z=pl.dist+110+RND()*45;
+  if(f.z<pl.dist-14){f.z=pl.dist+95+RND()*40;
    f.x=(RND()<0.5?-1:1)*(f.k===2?(6+RND()*7):(12+RND()*26));
    f.h=f.k===2?(1.2+RND()*2.2):(2+RND()*9);}}
 
@@ -319,7 +319,7 @@ function scene(p,refl){
  gl.uniform3f(P_MESH.u.uBase,0.006,0.013,0.018);gl.uniform3f(P_MESH.u.uRim,0.05,0.30,0.29);
  gl.uniform1f(P_MESH.u.uRimK,refl?0.05:0.06);
  var i,f,M,cz=p.eye[2];
- for(i=0;i<far.length;i++){f=far[i];var d=Math.abs(f.z-cz);if(d>150)continue;
+ for(i=0;i<far.length;i++){f=far[i];var d=Math.abs(f.z-cz);if(d>140)continue;
   M=mul(T(f.x,f.h*0.5,f.z),mul(RY(f.rot),S(f.w,f.h,f.w)));drawMesh(M_SPIRE,M);}
  for(i=0;i<near.length;i++){var nr=near[i];var dn=Math.abs(nr.z-cz);if(dn>44)continue;
   var sway=Math.sin(G.t*1.4+nr.ph)*0.14;
@@ -358,7 +358,7 @@ function scene(p,refl){
  /* lantern */
  var lx=pl.x+Math.cos(tilt)*0.50,ly=1.05+bob,lz=pl.dist+0.12;
  lamp.x=lx;lamp.y=ly;lamp.z=lz;
- glow(lx,ly,lz,1.75+fl*2.4,0.09,0.52,0.49,(0.20+fl*0.5)*lit);
+ glow(lx,ly,lz,1.75+fl*2.4,0.10,0.55,0.52,(0.26+fl*0.5)*lit);
  glow(lx,ly,lz,0.80+fl*0.9,0.18,0.86,0.79,(0.45+fl*0.7)*lit);
  glow(lx,ly,lz,0.34+fl*0.5,0.78,1.0,0.96,(0.95+fl*0.3)*Math.min(1,lit+0.15));
  /* shadows: dark blots on water */
