@@ -83,7 +83,7 @@ var P_MESH=prog(
 var P_WATER=prog(
 "attribute vec2 aP;uniform mat4 uVP;uniform float uZ;varying vec3 vW;"+
 "void main(){vec3 p=vec3(aP.x,0.0,aP.y+uZ);vW=p;gl_Position=uVP*vec4(p,1.0);}",
-"precision mediump float;varying vec3 vW;uniform sampler2D uRefl;uniform vec2 uRes;uniform vec3 uCam,uLamp;uniform float uT,uLit,uDawn;"+
+"precision mediump float;varying vec3 vW;uniform sampler2D uRefl;uniform vec2 uRes,uPl;uniform vec3 uCam,uLamp,uRing;uniform float uT,uLit,uDawn;"+
 "void main(){vec2 uv=gl_FragCoord.xy/uRes;"+
 "float dz=vW.z;float wob=sin(vW.z*1.3+uT*1.5)*0.0016+sin(vW.x*0.9-uT*1.1)*0.0012;"+
 "uv+=vec2(wob*(0.4+dz*0.02),wob*0.35);"+
@@ -97,7 +97,12 @@ var P_WATER=prog(
 "float streak=exp(-abs(vW.x-uLamp.x)*(0.75+dz*0.06))*smoothstep(1.0,55.0,dz)*0.05*uLit;"+
 "c+=vec3(0.16,0.55,0.52)*streak;"+
 "float rp=sin(vW.z*2.2-uT*2.6+vW.x*0.35);c+=vec3(0.05,0.20,0.21)*max(0.0,rp)*0.045;"+
-"float hz=smoothstep(55.0,135.0,dz);c+=vec3(0.055,0.20,0.20)*hz*0.55;"+
+"float hz=smoothstep(60.0,140.0,dz);c+=vec3(0.055,0.20,0.20)*hz*0.20;"+
+"float hl=exp(-pow((dz-116.0)*0.16,2.0));c+=vec3(0.22,0.78,0.74)*hl*0.30;"+
+"float tr=exp(-pow((vW.z-(uPl.y-1.7))*1.5,2.0))*exp(-pow((vW.x-uPl.x)*1.05,2.0))*0.11;"+
+"c+=vec3(0.10,0.42,0.40)*tr*uLit;"+
+"float rr=length(vW.xz-uRing.xy);float rg=exp(-pow((rr-uRing.z*3.4)*3.2,2.0))*max(0.0,1.0-uRing.z*1.1);"+
+"c+=vec3(0.15,0.52,0.49)*rg*0.50*uLit;"+
 "c+=vec3(0.10,0.30,0.30)*uDawn*0.35;"+
 "float fog=smoothstep(40.0,150.0,dz);c=mix(c,vec3(0.016,0.070,0.080),fog*0.95);"+
 "gl_FragColor=vec4(c,1.0);}");
@@ -146,7 +151,7 @@ function trunk(wb,wt,h,d){var b=wb/2,t=wt/2,z=d/2,v=[],n=[];
 var M_CLOAK=trunk(0.70,0.40,0.92,0.54),M_BODY=trunk(0.32,0.52,1.02,0.36),M_HEAD=box(0.23,0.25,0.23),
     M_HOOD=prism(0.30,0.26,0.30),M_LEG=box(0.12,0.62,0.14,0,-0.31,0),
     M_ARM=box(0.085,0.44,0.095,0,-0.22,0),M_SPIRE=prism(1,1,1),
-    M_ORB=box(0.075,0.075,0.075);
+    M_ORB=box(0.075,0.075,0.075),M_SHO=trunk(0.40,0.60,0.16,0.36),M_HEM=trunk(0.82,0.70,0.14,0.60);
 
 /* reflection target */
 var fb=gl.createFramebuffer(),rbTex=gl.createTexture(),RBW=1,RBH=1,hasFB=false;
@@ -172,13 +177,20 @@ addEventListener('resize',resize);addEventListener('orientationchange',function(
 
 /* world */
 var RND=Math.random;
-var far=[],motes=[],shades=[],part=[];
+var far=[],near=[],motes=[],shades=[],part=[],drift=[],wins=[];
 function addFar(z){var s=0.7+RND()*1.6,side=RND()<0.5?-1:1;
  far.push({x:side*(12+RND()*26),z:z,h:2.5+RND()*10,w:s*(0.5+RND()*0.9),t:RND()*6.28,rot:RND()*3.14,k:RND()<0.35?0:1});}
 function addReed(z){var side=RND()<0.5?-1:1;
  far.push({x:side*(5.5+RND()*7),z:z,h:1.2+RND()*2.2,w:0.14+RND()*0.1,t:RND()*6.28,rot:RND()*3.14,k:2});}
-for(var i=0;i<26;i++)addFar(6+i*6+RND()*3);
-for(var i=0;i<30;i++)addReed(3+i*5+RND()*3);
+for(var i=0;i<18;i++)addFar(8+i*9+RND()*4);
+for(var i=0;i<20;i++)addReed(4+i*7+RND()*4);
+function addNear(z){near.push({x:(RND()<0.5?-1:1)*(2.0+RND()*2.4),z:z,h:2.2+RND()*2.8,
+ w:0.13+RND()*0.10,ph:RND()*6.28,rot:RND()*3.14});}
+for(var i=0;i<16;i++)addNear(1+i*3.6+RND()*2);
+function addWin(z){wins.push({x:(RND()<0.5?-1:1)*(9+RND()*20),y:1.4+RND()*4.5,z:z,ph:RND()*6.28});}
+for(var i=0;i<9;i++)addWin(70+i*8+RND()*5);
+function addDrift(z){drift.push({x:-8+RND()*16,y:1.6+RND()*3.2,z:z,ph:RND()*6.28,sp:0.25+RND()*0.5});}
+for(var i=0;i<4;i++)addDrift(12+i*13);
 
 function addMote(z){var n=2+Math.floor(RND()*2);
  for(var i=0;i<n;i++)motes.push({x:-6+RND()*12,z:z+i*1.7+RND(),y:0.35+RND()*0.5,ph:RND()*6.28,dead:0});}
@@ -186,6 +198,7 @@ function addShade(z){shades.push({x:(RND()<0.5?-1:1)*(2+RND()*7),z:z,y:-1.4,vx:0
 
 /* player + state */
 var pl={x:0,vx:0,dist:0,speed:4.2,light:1,inv:0,flare:0,step:0};
+var ring={x:0,z:0,age:9},lastStep=0;
 var G={t:0,over:0,win:0,started:0,dawn:0,dif:0};
 var cam={x:0,y:2.35,z:-4.6};
 var lamp={x:0,y:1.1,z:0};
@@ -197,16 +210,16 @@ function reset(){pl.x=0;pl.vx=0;pl.dist=0;pl.speed=4.2;pl.light=1;pl.inv=0;pl.fl
  for(var i=0;i<3;i++)addShade(26+i*16);}
 
 /* input */
-var drag={on:0,x:0,id:0,t:0},keys={};
+var drag={on:0,x:0,id:0,t:0,moved:0},keys={};
 function pd(e){if(G.over){return;}G.started=1;
- var t=e.changedTouches?e.changedTouches[0]:e;drag.on=1;drag.x=t.clientX;drag.t=performance.now();
+ var t=e.changedTouches?e.changedTouches[0]:e;drag.on=1;drag.x=t.clientX;drag.t=performance.now();drag.moved=0;
  if(e.cancelable)e.preventDefault();}
 function pm(e){if(!drag.on)return;var t=e.changedTouches?e.changedTouches[0]:e;
- var dx=t.clientX-drag.x;drag.x=t.clientX;
- pl.vx+=dx*0.0028;
+ var dx=t.clientX-drag.x;drag.x=t.clientX;drag.moved+=Math.abs(dx);
+ pl.vx+=dx*0.0034;if(pl.vx>3.4)pl.vx=3.4;if(pl.vx<-3.4)pl.vx=-3.4;
  if(e.cancelable)e.preventDefault();}
 function pu(e){if(!drag.on)return;drag.on=0;
- if(performance.now()-drag.t<230){pl.flare=1;G.started=1;}
+ if(performance.now()-drag.t<280&&drag.moved<18){pl.flare=1;G.started=1;}
  if(e.cancelable)e.preventDefault();}
 cv.addEventListener('touchstart',pd,{passive:false});
 cv.addEventListener('touchmove',pm,{passive:false});
@@ -233,10 +246,12 @@ function update(dt){
  else pl.speed=1.4;
  if(keys['ArrowLeft']||keys['a']||keys['A'])pl.vx-=dt*1.6;
  if(keys['ArrowRight']||keys['d']||keys['D'])pl.vx+=dt*1.6;
- pl.x+=pl.vx;pl.vx*=Math.pow(0.0009,dt);
+ pl.x+=pl.vx*dt*2.4;pl.vx*=Math.pow(0.10,dt);
  pl.x=Math.max(-7.2,Math.min(7.2,pl.x));
  pl.dist+=pl.speed*dt;
  pl.step+=pl.speed*dt*1.9;
+ if(Math.floor(pl.step)>lastStep){lastStep=Math.floor(pl.step);if(G.started){ring.x=pl.x;ring.z=pl.dist;ring.age=0;}}
+ ring.age+=dt;
  if(pl.inv>0)pl.inv-=dt;
  if(pl.flare>0){
    if(pl.flare===1&&G.started&&pl.light>0.06){pl.light-=0.07;
@@ -249,6 +264,15 @@ function update(dt){
   if(f.z<pl.dist-14){f.z=pl.dist+110+RND()*45;
    f.x=(RND()<0.5?-1:1)*(f.k===2?(6+RND()*7):(12+RND()*26));
    f.h=f.k===2?(1.2+RND()*2.2):(2+RND()*9);}}
+
+ /* near grass + drifters recycle */
+ for(var i=0;i<near.length;i++){var nr=near[i];
+  if(nr.z<pl.dist-4){nr.z=pl.dist+26+RND()*14;nr.x=(RND()<0.5?-1:1)*(2.0+RND()*2.4);nr.h=2.2+RND()*2.8;}}
+ for(var i=0;i<drift.length;i++){var dr=drift[i];
+  dr.z-=dr.sp*dt;dr.x+=Math.sin(G.t*0.6+dr.ph)*dt*0.5;
+  if(dr.z<pl.dist-6){dr.z=pl.dist+40+RND()*30;dr.x=-8+RND()*16;dr.y=1.6+RND()*3.2;}}
+ for(var i=0;i<wins.length;i++){var wn=wins[i];
+  if(wn.z<pl.dist+20){wn.z=pl.dist+120+RND()*30;wn.x=(RND()<0.5?-1:1)*(9+RND()*20);wn.y=1.4+RND()*4.5;}}
 
  /* motes */
  var lastM=0;
@@ -297,6 +321,10 @@ function scene(p,refl){
  var i,f,M,cz=p.eye[2];
  for(i=0;i<far.length;i++){f=far[i];var d=Math.abs(f.z-cz);if(d>150)continue;
   M=mul(T(f.x,f.h*0.5,f.z),mul(RY(f.rot),S(f.w,f.h,f.w)));drawMesh(M_SPIRE,M);}
+ for(i=0;i<near.length;i++){var nr=near[i];var dn=Math.abs(nr.z-cz);if(dn>44)continue;
+  var sway=Math.sin(G.t*1.4+nr.ph)*0.14;
+  var NM=mul(mul(T(nr.x,nr.h*0.5,nr.z),RY(nr.rot)),RX(sway));
+  drawMesh(M_SPIRE,mul(NM,S(nr.w,nr.h,nr.w)));}
  /* player rig */
  var sw=Math.sin(pl.step*3.4),bob=Math.abs(Math.cos(pl.step*3.4))*0.045;
  var tilt=Math.max(-0.42,Math.min(0.42,-pl.vx*0.40));
@@ -304,7 +332,8 @@ function scene(p,refl){
  gl.uniform3f(P_MESH.u.uBase,0.008,0.016,0.021);gl.uniform1f(P_MESH.u.uRimK,refl?0.22:0.95);
  drawMesh(M_LEG,mul(mul(B,T(-0.12,0.46,0)),RX(sw*0.5)));
  drawMesh(M_LEG,mul(mul(B,T(0.12,0.46,0)),RX(-sw*0.5)));
- drawMesh(M_CLOAK,mul(B,T(0,0.10+bob*0.4,-0.02)));drawMesh(M_BODY,mul(B,T(0,0.60+bob,0)));
+ drawMesh(M_CLOAK,mul(B,T(0,0.10+bob*0.4,-0.02)));drawMesh(M_HEM,mul(B,T(0,0.02+bob*0.4,-0.02)));
+ drawMesh(M_BODY,mul(B,T(0,0.60+bob,0)));drawMesh(M_SHO,mul(B,T(0,1.44+bob,0)));
  drawMesh(M_HEAD,mul(B,T(0,1.74+bob,0)));
  drawMesh(M_HOOD,mul(B,T(0,1.86+bob,0)));
  drawMesh(M_ARM,mul(mul(B,T(-0.28,1.40+bob,0)),RX(-sw*0.35)));
@@ -319,6 +348,11 @@ function scene(p,refl){
   var pu=0.75+0.25*Math.sin(G.t*2.4+m.ph);
   glow(m.x,m.y+Math.sin(G.t*1.5+m.ph)*0.12,m.z,0.55+0.15*pu,0.30,0.95,0.85,0.55*pu*(refl?0.45:1));
   glow(m.x,m.y+Math.sin(G.t*1.5+m.ph)*0.12,m.z,0.18,0.75,1.0,0.95,0.9*pu*(refl?0.4:1));}
+ for(i=0;i<wins.length;i++){var w2=wins[i];if(Math.abs(w2.z-cz)>130)continue;
+  var wk=0.35+0.25*Math.sin(G.t*0.8+w2.ph);
+  glow(w2.x,w2.y,w2.z,0.42,0.75,0.95,0.80,wk*(refl?0.25:0.55));}
+ for(i=0;i<drift.length;i++){var d2=drift[i];if(Math.abs(d2.z-cz)>60)continue;
+  glow(d2.x,d2.y+Math.sin(G.t*0.9+d2.ph)*0.25,d2.z,0.16,0.60,1.0,0.90,0.55*(refl?0.3:1));}
  for(i=0;i<part.length;i++){var q=part[i];if(Math.abs(q.z-cz)>40)continue;
   glow(q.x,q.y,q.z,0.22,0.45,1.0,0.92,q.l*0.5*(refl?0.4:1));}
  /* lantern */
@@ -385,6 +419,7 @@ function frame(now){
  gl.uniform3f(P_WATER.u.uLamp,lamp.x,lamp.y,lamp.z);
  gl.uniform1f(P_WATER.u.uLit,Math.max(0.10,pl.light)*(1+Math.max(0,1.6-(pl.flare||0)*0.62)*0.9));
  gl.uniform1f(P_WATER.u.uDawn,dn);
+ gl.uniform2f(P_WATER.u.uPl,pl.x,pl.dist);gl.uniform3f(P_WATER.u.uRing,ring.x,ring.z,Math.min(3,ring.age));
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,rbTex);gl.uniform1i(P_WATER.u.uRefl,0);
  gl.bindBuffer(gl.ARRAY_BUFFER,bWater);gl.enableVertexAttribArray(P_WATER.a.aP);
  gl.vertexAttribPointer(P_WATER.a.aP,2,gl.FLOAT,false,0,0);
