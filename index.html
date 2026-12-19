@@ -77,8 +77,8 @@ var P_MESH=prog(
 "void main(){vec3 v=normalize(uCam-vW);vec3 n=normalize(vN);float rim=pow(1.0-abs(dot(n,v)),2.0);"+
 "float side=max(0.0,dot(n,uRimDir));vec3 c=uBase+uRim*rim*uRimK*(0.55+0.45*side);"+
 "if(uRefl>0.5){c=mix(c,vec3(0.02,0.14,0.16),0.5)*0.8;}"+
-"float fog=smoothstep(22.0,150.0,length(vW.xz-vec2(uCam.x,0.0)));"+
-"c=mix(c,vec3(0.028,0.112,0.128),fog*0.9);gl_FragColor=vec4(c,1.0);}");
+"float fog=smoothstep(42.0,150.0,length(vW.xz-vec2(uCam.x,0.0)));"+
+"c=mix(c,vec3(0.026,0.104,0.118),fog*0.85);gl_FragColor=vec4(c,1.0);}");
 
 var P_WATER=prog(
 "attribute vec2 aP;uniform mat4 uVP;uniform float uZ;varying vec3 vW;"+
@@ -98,7 +98,7 @@ var P_WATER=prog(
 "c+=vec3(0.16,0.55,0.52)*streak;"+
 "float rp=sin(vW.z*2.2-uT*2.6+vW.x*0.35);c+=vec3(0.05,0.20,0.21)*max(0.0,rp)*0.045;"+
 "float hz=smoothstep(60.0,140.0,dz);c+=vec3(0.055,0.20,0.20)*hz*0.20;"+
-"float hl=exp(-pow((dz-116.0)*0.16,2.0));c+=vec3(0.22,0.78,0.74)*hl*0.30;"+
+"float hl=exp(-pow((dz-116.0)*0.16,2.0));c+=vec3(0.22,0.78,0.74)*hl*0.20;"+
 "float tr=exp(-pow((vW.z-(uPl.y-1.7))*1.5,2.0))*exp(-pow((vW.x-uPl.x)*1.05,2.0))*0.11;"+
 "c+=vec3(0.10,0.42,0.40)*tr*uLit;"+
 "float rr=length(vW.xz-uRing.xy);float rg=exp(-pow((rr-uRing.z*3.4)*3.2,2.0))*max(0.0,1.0-uRing.z*1.1);"+
