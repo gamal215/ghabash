@@ -78,7 +78,7 @@ var P_MESH=prog(
 "float side=max(0.0,dot(n,uRimDir));vec3 c=uBase+uRim*rim*uRimK*(0.55+0.45*side);"+
 "if(uRefl>0.5){c=mix(c,vec3(0.02,0.14,0.16),0.5)*0.8;}"+
 "float fog=smoothstep(42.0,150.0,length(vW.xz-vec2(uCam.x,0.0)));"+
-"c=mix(c,vec3(0.026,0.104,0.118),fog*0.85);gl_FragColor=vec4(c,1.0);}");
+"c=mix(c,vec3(0.024,0.096,0.110),fog*0.68);gl_FragColor=vec4(c,1.0);}");
 
 var P_WATER=prog(
 "attribute vec2 aP;uniform mat4 uVP;uniform float uZ;varying vec3 vW;"+
